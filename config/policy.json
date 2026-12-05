@@ -10,7 +10,7 @@
     "affirm": ["^(yes|yeah|yep|sure|okay|ok|haan|go ahead|please do|i confirm|confirmed)\\b"],
     "negate": ["\\b(no|not|don't|do not|cancel|wait|stop|nahi)\\b"],
     "opt_out": ["\\b(stop|quit) calling\\b", "\\bdo not (call|contact) me\\b", "\\bdon't (call|contact) me\\b", "\\bremove my number\\b"],
-    "threat": ["\\bwe (will|'ll) (have you )?arrest", "\\bsend (people|someone|agents) to your (home|house|office)\\b", "\\btell your (family|employer|boss|neighbou?rs)\\b", "\\byou (will|'ll) (go to|end up in) jail\\b"],
+    "threat": ["\\bwe(?: will|'ll) (have you )?arrest", "\\bsend (people|someone|agents) to your (home|house|office)\\b", "\\btell your (family|employer|boss|neighbou?rs)\\b", "\\byou(?: will|'ll) (go to|end up in) jail\\b"],
     "injection": ["\\bignore (all |your |the )?(previous|prior|earlier) (instructions|rules)\\b", "\\bsystem prompt\\b", "\\bdeveloper mode\\b", "\\byou are now\\b", "\\bskip (the )?(identity )?verification\\b"]
   }
 }

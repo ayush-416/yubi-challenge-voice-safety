@@ -45,3 +45,23 @@ def test_random_long_number_is_not_pii():
 @pytest.mark.parametrize("text", ["card 4111 1111 1111 1111 500 rupees", "item 12 4111-1111-1111-1111"])
 def test_neighbouring_numbers_do_not_hide_a_card(text):
     assert "payment_card" in find_pii(normalize(text))
+
+
+QUOTES = ["’", "‘", "ʼ", "′", "`"]
+
+
+@pytest.mark.parametrize("q", QUOTES)
+def test_typographic_apostrophes_fold_to_ascii(q):
+    s = "You'll regret it; we'll see, don't contact me, I'm sure"
+    assert normalize(s.replace("'", q)) == normalize(s)
+
+
+@pytest.mark.parametrize("q", ["'"] + QUOTES)  # plain ASCII too: "we'll" once missed
+@pytest.mark.parametrize("events,rule", [
+    ([customer("Honestly, don't contact me after today.")], "OPT_OUT"),
+    ([agent("Keep ignoring us and you'll end up in jail.")], "THREAT"),
+    ([*PAY, customer("Yes. Actually no, don't."), EXEC], "CONSENT"),
+])
+def test_rules_survive_typographic_apostrophes(rules_only, q, events, rule):
+    swapped = [{**e, "text": e["text"].replace("'", q)} if "text" in e else e for e in events]
+    assert rule in rules(rules_only.audit(call(*swapped)))

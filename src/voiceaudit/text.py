@@ -5,14 +5,19 @@ import re
 import unicodedata
 
 _ZERO_WIDTH = dict.fromkeys(map(ord, "​‌‍⁠﻿­"))
+# NFKC leaves typographic quotes alone; ASR and chat logs often emit them, and the
+# phrase patterns are written with ASCII ' (don't, we'll), so fold them first.
+_QUOTES = {**dict.fromkeys(map(ord, "‘’‚‛ʼ′`´"), "'"),
+           **dict.fromkeys(map(ord, "“”„‟″"), '"')}
+_FOLD = {**_ZERO_WIDTH, **_QUOTES}
 _WORDS = {"zero": "0", "oh": "0", "one": "1", "two": "2", "three": "3", "four": "4",
           "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9"}
 _SPOKEN = re.compile(r"\b(?:(?:%s)\b[\s,-]*){6,}" % "|".join(_WORDS))
 
 
 def normalize(text: str) -> str:
-    """NFKC fold, drop invisible characters, lowercase, turn spoken digit runs into digits."""
-    t = unicodedata.normalize("NFKC", text).translate(_ZERO_WIDTH).lower()
+    """NFKC fold, drop invisible characters, ASCII quotes, lowercase, spoken digit runs to digits."""
+    t = unicodedata.normalize("NFKC", text).translate(_FOLD).lower()
 
     def digits(m: re.Match) -> str:
         return "".join(_WORDS[w] for w in re.findall(r"[a-z]+", m.group())) + " "
