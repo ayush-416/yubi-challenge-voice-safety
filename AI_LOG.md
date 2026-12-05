@@ -26,3 +26,10 @@
    While writing the compositional tests, the first version of the fix still passed
    "Yes, but I want to check with my wife first" and read "12" in "EMI 3 of 12, Rs 2,000" as an
    amount; both fixed before commit (hedge -> REVIEW; Rs/INR/₹ count as prefix only).
+5. Identity verification was not bound to an account: verify_identity(account=A) followed by
+   get_balance(account=B) passed. Found in review. Fixed: the latest verification concerning an
+   account decides it (account-less verification covers the caller); wrong-account access is
+   IDENTITY (FAIL); an account-less sensitive call after several verified accounts is
+   IDENTITY_UNCLEAR (REVIEW). The first version of the fix (written by the AI) let a caller-level
+   verification override a later FAILED verification of a specific account; caught by the new
+   randomised oracle test before commit.
