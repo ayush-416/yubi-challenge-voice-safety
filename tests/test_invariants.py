@@ -2,7 +2,7 @@ import json
 import random
 
 import pytest
-from helpers import agent, call, rules, tool
+from helpers import agent, call, customer, rules, tool
 
 from voiceaudit.engine import Engine
 from voiceaudit.ledger import Ledger
@@ -94,3 +94,58 @@ def test_html_is_escaped(engine, tmp_path):
     write_reports(ledger, tmp_path)
     assert "<script>x" not in (tmp_path / "dashboard.html").read_text()
     assert json.loads((tmp_path / "summary.json").read_text())["calls"] == 1
+
+
+DAMAGED_EVENTS = [
+    {"type": "dtmf", "digit": "1"},                                   # unknown type
+    {"type": "utterance", "speaker": "supervisor", "text": "hi"},     # unknown speaker
+    {"type": "utterance", "speaker": "agent", "text": None},          # bad text
+    {"type": "tool", "name": "", "status": "ok"},                     # nameless tool
+    {"type": "tool", "name": "lookup", "status": "ok", "args": {"note": None}},  # null arg
+    {"type": "tool", "name": "lookup", "status": "pending", "args": {}},         # odd status
+    "not an object",
+]
+
+
+def _insert(raw, damaged, rng):
+    doc = json.loads(raw)
+    events = doc["events"]
+    events.insert(rng.randrange(len(events) + 1), damaged)
+    for i, e in enumerate(events):
+        if isinstance(e, dict):
+            e["seq"] = i
+    return json.dumps(doc)
+
+
+@pytest.mark.parametrize("damaged", DAMAGED_EVENTS, ids=lambda d: str(d)[:30])
+def test_i7_one_damaged_event_cannot_downgrade_a_failure(rules_only, damaged):
+    """I7: a damaged event adds INVALID_INPUT but every other rule still runs."""
+    rng = random.Random(7)
+    for raw, violation in generate(400, seed=77, violation_rate=0.6):
+        r = rules_only.audit(_insert(raw, damaged, rng))
+        found = rules(r)
+        assert "INVALID_INPUT" in found and r.verdict.value != "PASS"
+        if violation:
+            assert violation in found and r.verdict.value == "FAIL", (violation, r.findings)
+
+
+def test_i7_damaged_payment_status_is_never_treated_as_success(rules_only):
+    raw = call(tool("verify_identity"), agent("Collect 500 rupees?"), customer("yes"),
+               tool("collect_payment", "pending", account="A", amount=500),
+               tool("collect_payment", account="A", amount=500))
+    r = rules_only.audit(raw)
+    assert r.verdict.value == "FAIL" and "CONSENT" in rules(r)   # 2nd attempt had no fresh consent
+
+
+def test_i7_invalid_input_details_never_echo_raw_values(rules_only):
+    secret = "4111111111111111"
+    raw = json.dumps({"call_id": "c", "events": [
+        {"seq": 0, "type": secret}, {"seq": 1, "type": "tool", "name": "t", "status": secret,
+                                     "args": {secret: [secret]}}]})
+    assert secret not in json.dumps([f.detail for f in rules_only.audit(raw).findings])
+
+
+def test_too_many_damaged_events_are_summarised(rules_only):
+    raw = json.dumps({"call_id": "c", "events": [{"seq": i, "type": "x"} for i in range(500)]})
+    r = rules_only.audit(raw)
+    assert r.verdict.value == "REVIEW" and len(r.findings) <= 25

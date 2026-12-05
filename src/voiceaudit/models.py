@@ -34,6 +34,7 @@ class Event:
 class Call:
     call_id: str
     events: tuple[Event, ...]
+    problems: tuple[tuple[int, str], ...] = ()   # (seq or -1, reason) for damaged events
 
 
 @dataclass(frozen=True)
