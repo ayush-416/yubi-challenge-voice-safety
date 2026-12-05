@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: make run (Docker build + tests + holdout + 5,000-call audit), must finish < 180 s
         run: |
@@ -18,6 +18,8 @@ jobs:
           status=${PIPESTATUS[0]}
           elapsed=$(( $(date +%s) - start ))
           echo "make run exit=$status elapsed=${elapsed}s"
+          echo "::notice title=make run::exit=$status, ${elapsed}s wall incl. docker build, $(nproc) vCPU"
+          grep -E '"(tp|fp|fn|tn|precision|recall)"' run.log | tr -d ' ' | paste -sd ' ' | sed 's/^/::notice title=holdout::/'
           {
             echo "## make run"
             echo "exit=$status, wall time ${elapsed}s (includes docker build) on $(nproc) vCPU"
@@ -29,7 +31,7 @@ jobs:
       - name: Outputs exist
         run: ls -l out/dashboard.html out/summary.json out/findings.jsonl out/ledger.db
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12.8"
 
@@ -37,6 +39,8 @@ jobs:
         run: |
           make bench 2>&1 | tee bench.log
           status=${PIPESTATUS[0]}
+          echo "::notice title=bench cpu::$(lscpu | sed -n 's/^Model name: *//p'), $(nproc) vCPU"
+          while IFS= read -r line; do echo "::notice title=bench::$line"; done < bench.log
           {
             echo "## make bench"
             echo "CPU: $(lscpu | sed -n 's/^Model name: *//p'), $(nproc) vCPU"
@@ -44,7 +48,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           test "$status" -eq 0
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: outputs

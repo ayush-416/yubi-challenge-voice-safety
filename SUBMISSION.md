@@ -25,13 +25,14 @@ Pipeline: strict ingest → pure check functions → verdict → SQLite ledger �
 
 ## 5. Invariants, Concurrency & Edge Conditions
 - Exactly once: (call_id, content digest) is the primary key; replays are ignored.
-- Fail closed: malformed input or a crashing check never yields PASS.
+- Fail closed: malformed input or a crashing check never yields PASS; a damaged event cannot hide a rule failure.
+- Uncertain cases (mixed consent reply, several amounts, unlabelled checksum-valid number, vague AI mention) are REVIEW, never PASS.
 - Matched PII values are never written to the ledger or reports.
 - The classifier cannot downgrade a rule failure.
 - Serial and parallel runs give identical results.
 - The same call_id with different content cannot remain PASS.
 
-Tests cover replay, fuzzed input, zero-width characters, spoken digits, numbers split across turns, neighbouring numbers, revoked verification, qualified refusals, wrong amounts, duplicate payments and HTML injection.
+Tests cover replay, fuzzed input, zero-width and typographic characters, spoken digits, numbers split across turns, revoked and wrong-account verification, refusals, amounts in words, duplicate payments and HTML injection. Property tests compose conversations from parts (reply form × filler × amount phrasing), generate card, Aadhaar and phone numbers, and check identity against an independent oracle.
 
 ## 6. Empirical Benchmarks
 Environment: cloud Linux, 2 vCPU Intel Xeon 2.10 GHz, Python 3.13.18, synthetic calls, seed 99.
