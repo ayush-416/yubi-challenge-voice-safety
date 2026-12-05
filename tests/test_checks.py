@@ -34,8 +34,12 @@ def test_missing_disclosure(rules_only):
     assert {"AI_DISCLOSURE", "RECORDING_NOTICE"} <= rules(r)
 
 
+def kinds(text):
+    return {k for k, _ in find_pii(normalize(text))}
+
+
 def test_spoken_digits_are_normalised():
-    assert "payment_card" in find_pii(normalize("four " + "one " * 15))
+    assert "payment_card" in kinds("four " + "one " * 15)
 
 
 def test_random_long_number_is_not_pii():
@@ -44,7 +48,7 @@ def test_random_long_number_is_not_pii():
 
 @pytest.mark.parametrize("text", ["card 4111 1111 1111 1111 500 rupees", "item 12 4111-1111-1111-1111"])
 def test_neighbouring_numbers_do_not_hide_a_card(text):
-    assert "payment_card" in find_pii(normalize(text))
+    assert "payment_card" in kinds(text)
 
 
 QUOTES = ["’", "‘", "ʼ", "′", "`"]

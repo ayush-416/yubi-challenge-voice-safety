@@ -1,6 +1,6 @@
 """Checks on what was said: disclosure, PII leakage, threats, opt-out, injection."""
 from ..models import Finding, Severity
-from ..text import find_pii, normalize
+from ..text import CONFIRMED, find_pii, normalize
 
 
 def disclosure(call, policy):
@@ -29,10 +29,15 @@ def pii(call, policy):
             buffer = ""
             continue
         buffer = f"{buffer} {normalize(e.text)}"[-400:]
-        for kind in find_pii(buffer):
-            if kind not in reported:
-                reported.add(kind)
+        for kind, level in find_pii(buffer):
+            if (kind, level) in reported or (kind, CONFIRMED) in reported:
+                continue
+            reported.add((kind, level))
+            if level == CONFIRMED:
                 yield Finding("PII_LEAK", Severity.CRITICAL, e.seq, f"agent spoke a full {kind} number")
+            else:   # checksum-valid number without context: a person decides
+                yield Finding("PII_SUSPECT", Severity.WARN, e.seq,
+                              f"agent spoke a checksum-valid {kind}-shaped number without context")
 
 
 def threats(call, policy):

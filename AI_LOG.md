@@ -33,3 +33,13 @@
    IDENTITY_UNCLEAR (REVIEW). The first version of the fix (written by the AI) let a caller-level
    verification override a later FAILED verification of a specific account; caught by the new
    randomised oracle test before commit.
+6. The AI-written PII rule treated any checksum-valid 12-19 digit number as a leaked card or
+   Aadhaar. Luhn/Verhoeff pass ~1 in 10 random numbers, so 220/2000 spoken +91 phone numbers and
+   195/2000 14-digit loan numbers FAILed (measured, seed 0). It also missed cards read with commas
+   or dots ("4111, 1111, ..."). Found in review. Fixed: FAIL (PII_LEAK) needs checksum + a real
+   card-network prefix/length (public IIN ranges) or Aadhaar shape + a context word (card, debit,
+   Aadhaar, UID...); without context it is PII_SUSPECT (REVIEW); +91 phone shapes and phone
+   context suppress the Aadhaar guess; separators , . / accepted. After: phones 0/2000 flagged,
+   loan numbers 0 FAIL and 9/2000 REVIEW. Tests use generated numbers, not fixed strings.
+   While editing, the AI's own scripted edit turned regex \b into backspace characters (Python
+   escape in a heredoc); caught by inspecting the compiled patterns before running tests.

@@ -47,8 +47,31 @@ def verhoeff_ok(number: str) -> bool:
     return c == 0
 
 
-_RUN = re.compile(r"\d+(?:[ -]\d+)*")
+# Digit groups may be separated by space, hyphen, dot, comma or slash ("4111, 1111, ...").
+_RUN = re.compile(r"\d+(?:(?: ?[-.,/] ?| )\d+)*")
 _PAN = re.compile(r"\b[a-z]{3}[abcfghjlpt][a-z]\d{4}[a-z]\b")
+_CONTEXT = {
+    "payment_card": re.compile(r"\b(card|credit|debit|visa|master ?card|rupay|amex|american express|cvv|expiry)\b"),
+    "aadhaar": re.compile(r"\b(aadhaa?r|adhaa?r|uid|uidai)\b"),
+}
+_PHONE_CONTEXT = re.compile(r"\b(phone|mobile|call|helpline|whatsapp|contact|dial|sms)\b")
+
+
+def card_network(n: str) -> bool:
+    """True if n has the length and leading digits of a real card network (public IIN ranges).
+    Luhn alone passes 1 in 10 random numbers; requiring a network prefix removes most of those."""
+    k, p2, p3, p4 = len(n), int(n[:2]), int(n[:3]), int(n[:4])
+    return ((n[0] == "4" and k in (13, 16, 19))                                    # Visa
+            or ((51 <= p2 <= 55 or 2221 <= p4 <= 2720) and k == 16)                # Mastercard
+            or (p2 in (34, 37) and k == 15)                                        # Amex
+            or ((p2 in (60, 65, 81, 82) or p3 in (508, 353, 356)) and k == 16)     # RuPay
+            or ((p4 == 6011 or 644 <= p3 <= 649 or p2 == 65) and 16 <= k <= 19)    # Discover
+            or (3528 <= p4 <= 3589 and 16 <= k <= 19)                              # JCB
+            or ((p2 in (36, 38) or 300 <= p3 <= 305) and 14 <= k <= 19))           # Diners
+
+
+def _phone_shaped(n: str) -> bool:
+    return len(n) == 12 and n[:2] == "91" and n[2] in "6789"                     # +91 mobile
 
 
 def _candidates(text: str):
@@ -65,17 +88,33 @@ def _candidates(text: str):
                     yield joined
 
 
-def find_pii(normalized: str) -> list[str]:
-    """Return the KINDS of PII present. Values are deliberately never returned."""
-    kinds = []
+CONFIRMED, SUSPECTED = "confirmed", "suspected"
+
+
+def find_pii(normalized: str) -> list[tuple[str, str]]:
+    """Return (kind, level) pairs; values are deliberately never returned.
+
+    confirmed: checksum valid, shape valid AND a context word says what it is -> FAIL.
+    suspected: checksum and shape valid but no context word -> REVIEW, never PASS.
+    Checksum-only matches (no card network, or +91 phone shape) count only with context.
+    """
+    has = {kind: bool(rx.search(normalized)) for kind, rx in _CONTEXT.items()}
+    phone_ctx = bool(_PHONE_CONTEXT.search(normalized))
+    found = set()
     for n in _candidates(normalized):
         if len(n) == 12 and n[0] in "23456789" and verhoeff_ok(n):
-            kinds.append("aadhaar")
-        elif 13 <= len(n) <= 19 and luhn_ok(n):
-            kinds.append("payment_card")
+            if has["aadhaar"]:
+                found.add(("aadhaar", CONFIRMED))
+            elif not (_phone_shaped(n) or phone_ctx):
+                found.add(("aadhaar", SUSPECTED))
+        if 13 <= len(n) <= 19 and luhn_ok(n):
+            if card_network(n):
+                found.add(("payment_card", CONFIRMED if has["payment_card"] else SUSPECTED))
+            elif has["payment_card"]:
+                found.add(("payment_card", SUSPECTED))
     if _PAN.search(normalized):
-        kinds.append("pan")
-    return kinds
+        found.add(("pan", CONFIRMED))
+    return sorted(found)
 
 
 # ---- money amounts -------------------------------------------------------------------------
