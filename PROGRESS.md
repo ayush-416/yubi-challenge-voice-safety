@@ -11,9 +11,9 @@ Architecture, engine, critical rules, classifier, ledger, reports, docs draft.
 - 360 tests pass locally (Windows, Python 3.13.2). Holdout unchanged at TP 9 / FP 2 / FN 3 / TN 8
   (not tuned against it).
 ## Next
-1. Confirm the push of all commits and a green CI run on the final commit; copy the CI timing and
-   bench numbers into SUBMISSION.md section 6 (the current numbers come from the old cloud session).
-2. Fill in the repository URL and final commit SHA in SUBMISSION.md. Deadline: Sun 6 Dec 2026, 5 PM IST.
+1. DONE 5 Dec: all commits pushed, CI green (run 4: make run 13 s); bench numbers copied into
+   SUBMISSION.md section 6. Re-check CI is green on the final commit.
+2. Repository URL filled. Fill the final commit SHA (or give it in the submission form). Deadline: Sun 6 Dec 2026, 5 PM IST.
 3. Get a holdout written by a person; report it.
 4. Remaining weaknesses: threat/opt-out paraphrases and Hinglish; classifier flags negated
   reassurances ("we will not contact your family"); OTP/CVV requests not detected; a re-agreed

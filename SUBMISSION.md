@@ -35,9 +35,10 @@ Pipeline: strict ingest → pure check functions → verdict → SQLite ledger �
 Tests cover replay, fuzzed input, zero-width and typographic characters, spoken digits, numbers split across turns, revoked and wrong-account verification, refusals, amounts in words, duplicate payments and HTML injection. Property tests compose conversations from parts (reply form × filler × amount phrasing), generate card, Aadhaar and phone numbers, and check identity against an independent oracle.
 
 ## 6. Empirical Benchmarks
-Environment: cloud Linux, 2 vCPU Intel Xeon 2.10 GHz, Python 3.13.18, synthetic calls, seed 99.
-- Per-call audit latency (5,000 calls): p50 0.11 ms, p95 0.18 ms, p99 0.24 ms.
-- 100,000 calls, audit plus ledger: 13.7 s with 1 worker (7,292/s); 9.7 s with 2 (10,267/s). Excludes report generation and data generation.
+Environment: GitHub Actions ubuntu-24.04, 4 vCPU Intel Xeon 6975P-C, Python 3.12.8, synthetic calls, seed 99 (CI run 4, commit 2613d21).
+- `make run` (Docker build, tests, holdout, 5,000-call audit and reports): 13 s wall.
+- Per-call audit latency (5,000 calls): p50 0.198 ms, p95 0.249 ms, p99 0.268 ms.
+- 100,000 calls, audit plus ledger: 20.5 s with 1 worker (4,869/s); 8.7 s with 4 (11,478/s). Excludes report and data generation.
 
 Detection on a 22-call hand-written holdout (12 violating): TP 9, FP 2, FN 3, TN 8; precision 0.82, recall 0.75. The sample is far too small for confidence, and was written by the same AI assistant that wrote the rules, so it is not independent. Misses: an indirect employer threat, an unlisted opt-out phrasing and a Hinglish threat. False positives: two benign sentences flagged for REVIEW or worse. Synthetic-generator tests pass, but share assumptions with the rules and are regression evidence only.
 
