@@ -1,0 +1,55 @@
+name: ci
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  run-and-bench:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: make run (Docker build + tests + holdout + 5,000-call audit), must finish < 180 s
+        run: |
+          start=$(date +%s)
+          make run 2>&1 | tee run.log
+          status=${PIPESTATUS[0]}
+          elapsed=$(( $(date +%s) - start ))
+          echo "make run exit=$status elapsed=${elapsed}s"
+          {
+            echo "## make run"
+            echo "exit=$status, wall time ${elapsed}s (includes docker build) on $(nproc) vCPU"
+            echo '```'; tail -n 60 run.log; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "$status" -eq 0
+          test "$elapsed" -lt 180
+
+      - name: Outputs exist
+        run: ls -l out/dashboard.html out/summary.json out/findings.jsonl out/ledger.db
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.8"
+
+      - name: make bench
+        run: |
+          make bench 2>&1 | tee bench.log
+          status=${PIPESTATUS[0]}
+          {
+            echo "## make bench"
+            echo "CPU: $(lscpu | sed -n 's/^Model name: *//p'), $(nproc) vCPU"
+            echo '```'; cat bench.log; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "$status" -eq 0
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: outputs
+          path: |
+            out/summary.json
+            out/dashboard.html
+            run.log
+            bench.log
