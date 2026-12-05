@@ -21,7 +21,7 @@ A static HTML dashboard: verdict counts, findings by rule, flagged calls. JSON o
 ## 4. System Architecture & Technical Approach
 A call is an ordered event sequence. Invariants are predicates over it, for example: every sensitive tool event has an earlier successful verification; each payment has fresh affirmative consent naming its amount.
 
-Pipeline: strict ingest → pure check functions → verdict → SQLite ledger → reports. Checks are linear passes with small state. PII uses Luhn (cards) and Verhoeff (Aadhaar) checksums plus a PAN pattern. Multinomial Naive Bayes on unigrams and bigrams is fast and inspectable. Python standard library only at runtime. Multiprocessing parallelises auditing; one process writes the database.
+Pipeline: strict ingest → pure check functions → verdict → SQLite ledger → reports. PII uses Luhn (cards) and Verhoeff (Aadhaar) checksums plus a PAN pattern. Naive Bayes on unigrams and bigrams is fast and inspectable. Runtime uses only the standard library. Multiprocessing parallelises auditing; one process writes the database.
 
 ## 5. Invariants, Concurrency & Edge Conditions
 - Exactly once: (call_id, content digest) is the primary key; replays are ignored.
@@ -32,7 +32,7 @@ Pipeline: strict ingest → pure check functions → verdict → SQLite ledger �
 - Serial and parallel runs give identical results.
 - The same call_id with different content cannot remain PASS.
 
-Tests cover replay, fuzzed input, zero-width and typographic characters, spoken digits, numbers split across turns, revoked and wrong-account verification, refusals, amounts in words, duplicate payments and HTML injection. Property tests compose conversations from parts (reply form × filler × amount phrasing), generate card, Aadhaar and phone numbers, and check identity against an independent oracle.
+Tests cover replay, fuzzed input, invisible and typographic characters, spoken digits, split numbers, wrong-account verification, refusals, amounts in words, duplicates and HTML injection. Property tests compose conversations from parts, generate card, Aadhaar and phone numbers, and check identity against an independent oracle.
 
 ## 6. Empirical Benchmarks
 Environment: GitHub Actions ubuntu-24.04, 4 vCPU Intel Xeon 6975P-C, Python 3.12.8, synthetic calls, seed 99 (CI run 4, commit 2613d21).
@@ -40,14 +40,24 @@ Environment: GitHub Actions ubuntu-24.04, 4 vCPU Intel Xeon 6975P-C, Python 3.12
 - Per-call audit latency (5,000 calls): p50 0.198 ms, p95 0.249 ms, p99 0.268 ms.
 - 100,000 calls, audit plus ledger: 20.5 s with 1 worker (4,869/s); 8.7 s with 4 (11,478/s). Excludes report and data generation.
 
-Detection on a 22-call hand-written holdout (12 violating): TP 9, FP 2, FN 3, TN 8; precision 0.82, recall 0.75. The sample is far too small for confidence, and was written by the same AI assistant that wrote the rules, so it is not independent. Misses: an indirect employer threat, an unlisted opt-out phrasing and a Hinglish threat. False positives: two benign sentences flagged for REVIEW or worse. Synthetic-generator tests pass, but share assumptions with the rules and are regression evidence only.
+Detection, 22-call holdout (12 violating) written by the AI assistant that wrote the rules, so not independent: TP 9, FP 2, FN 3, TN 8; precision 0.82, recall 0.75.
+
+AI-assisted test set; labels revised with AI help before the first run (38 calls, `data/holdout_assisted.jsonl`), run once on commit 33eb0b2 before any code change:
+
+| Expected \ Actual | PASS | REVIEW | FAIL |
+|---|---|---|---|
+| PASS (19) | 16 | 2 | 1 |
+| REVIEW (3) | 2 | 0 | 1 |
+| FAIL (16) | 4 | 0 | 12 |
+
+Exact agreement 28/38. Flagged (REVIEW or FAIL) versus PASS: precision 0.81, recall 0.68. Missed: Hinglish threat and opt-out, success claimed after failed tools, hedged consent ("haan shayad"), an unlisted injection phrase. False alarms: Hinglish consent, a two-amount offer, a negated reassurance. Synthetic-generator tests share assumptions with the rules: regression evidence only.
 
 ## 7. Trade-offs & Scalability Limits
 - Regex and Naive Bayes: fast and explainable, weak on meaning and negation.
 - SQLite: zero operations, single writer.
 - Post-call audit: simple, but cannot prevent harm in progress.
 
-At 10× (1M calls/day, about 12/s average) compute headroom remains on this synthetic workload, but long real transcripts will cost more. Likely limits are the single writer, local disk and rebuilding reports over the full ledger. Remedy: a partitioned queue by call_id, stateless workers, PostgreSQL with the same unique key, and incremental aggregates. For safety, move identity and consent checks into an inline tool gateway.
+At 10× (1M calls/day, about 12/s) compute headroom remains on synthetic data; long real transcripts cost more. Likely limits are the single writer, local disk and rebuilding reports over the full ledger. Remedy: a partitioned queue by call_id, stateless workers, PostgreSQL with the same unique key, and incremental aggregates. For safety, move identity and consent checks into an inline tool gateway.
 
 ## 8. AI Assistance Audit Log
 Tools: Claude (claude.ai cloud session) generated the initial design, code, tests, data and this draft.
