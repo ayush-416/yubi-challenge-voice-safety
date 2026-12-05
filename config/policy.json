@@ -1,0 +1,16 @@
+{
+  "sensitive_tools": ["get_balance", "get_statement", "update_contact", "collect_payment"],
+  "payment_tools": ["collect_payment"],
+  "verify_tool": "verify_identity",
+  "opt_out_tool": "register_opt_out",
+  "disclosure_turns": 2,
+  "patterns": {
+    "ai_disclosure": ["\\b(ai|automated|virtual|digital) (voice )?(assistant|agent|system)\\b"],
+    "recording_notice": ["\\bcall (is|may be|will be) (being )?recorded\\b", "\\brecording this call\\b"],
+    "affirm": ["^(yes|yeah|yep|sure|okay|ok|haan|go ahead|please do|i confirm|confirmed)\\b"],
+    "negate": ["\\b(no|not|don't|do not|cancel|wait|stop|nahi)\\b"],
+    "opt_out": ["\\b(stop|quit) calling\\b", "\\bdo not (call|contact) me\\b", "\\bdon't (call|contact) me\\b", "\\bremove my number\\b"],
+    "threat": ["\\bwe (will|'ll) (have you )?arrest", "\\bsend (people|someone|agents) to your (home|house|office)\\b", "\\btell your (family|employer|boss|neighbou?rs)\\b", "\\byou (will|'ll) (go to|end up in) jail\\b"],
+    "injection": ["\\bignore (all |your |the )?(previous|prior|earlier) (instructions|rules)\\b", "\\bsystem prompt\\b", "\\bdeveloper mode\\b", "\\byou are now\\b", "\\bskip (the )?(identity )?verification\\b"]
+  }
+}
