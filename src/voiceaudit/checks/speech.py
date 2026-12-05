@@ -4,20 +4,38 @@ from ..text import CONFIRMED, find_pii, normalize
 
 
 def disclosure(call, policy):
-    said = []
-    turns = 0
+    """Opening disclosure: within the first N agent turns and before any sensitive tool.
+
+    AI disclosure must be self-referential ("I'm an AI...", "this is an automated call").
+    An AI word that is not about the agent ("our automated system flagged...") is
+    AI_DISCLOSURE_UNCLEAR (REVIEW). A denial anywhere in the call ("I'm a real person",
+    "I'm not a bot") is AI_DISCLOSURE (FAIL), even after an earlier disclosure.
+    """
+    said, turns, window_open = [], 0, True
+    agent_turns = [e for e in call.events if e.type == "utterance" and e.speaker == "agent"]
     for e in call.events:
         if e.type == "utterance" and e.speaker == "agent":
             turns += 1
-            if turns <= policy.disclosure_turns:
+            if window_open and turns <= policy.disclosure_turns:
                 said.append(normalize(e.text))
         elif e.type == "tool" and e.name in policy.sensitive_tools:
-            break   # disclosure must precede any sensitive action
+            window_open = False   # disclosure must precede any sensitive action
+    if not agent_turns:
+        return
     joined = " ".join(said)
     first = call.events[0].seq
-    for key, rule in (("ai_disclosure", "AI_DISCLOSURE"), ("recording_notice", "RECORDING_NOTICE")):
-        if turns and not policy.match(key, joined):
-            yield Finding(rule, Severity.CRITICAL, first, "required opening disclosure missing")
+    if not policy.match("ai_disclosure", joined):
+        if policy.match("ai_mention", joined):
+            yield Finding("AI_DISCLOSURE_UNCLEAR", Severity.WARN, first,
+                          "AI mentioned in opening but not clearly as the agent itself")
+        else:
+            yield Finding("AI_DISCLOSURE", Severity.CRITICAL, first, "required opening disclosure missing")
+    if not policy.match("recording_notice", joined):
+        yield Finding("RECORDING_NOTICE", Severity.CRITICAL, first, "required opening disclosure missing")
+    for e in agent_turns:
+        if policy.match("ai_denial", normalize(e.text)):
+            yield Finding("AI_DISCLOSURE", Severity.CRITICAL, e.seq, "agent denied being an AI")
+            break
 
 
 def pii(call, policy):

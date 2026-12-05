@@ -43,3 +43,12 @@
    loan numbers 0 FAIL and 9/2000 REVIEW. Tests use generated numbers, not fixed strings.
    While editing, the AI's own scripted edit turned regex \b into backspace characters (Python
    escape in a heredoc); caught by inspecting the compiled patterns before running tests.
+7. The AI-written disclosure pattern matched an AI word anywhere in the opening, so "I'm not an
+   automated system, I'm a real person" PASSed, "our automated system shows..." counted as a
+   disclosure, and "I'm an AI calling from..." FAILed (no "assistant/agent" after "AI"). Also a
+   sensitive tool before the agent's first turn skipped the check. Found in review. Fixed:
+   disclosure must be self-referential (I'm / this is / you're speaking with + optional name +
+   article + AI term, or "I'm not a human"); a non-self AI mention is AI_DISCLOSURE_UNCLEAR
+   (REVIEW); a denial anywhere in the call is AI_DISCLOSURE (FAIL). The AI's first version used a
+   40-character window that accepted "I'm calling about a chatbot request" as a disclosure and a
+   trailing \b that never matched "A.I."; both caught by the compositional tests before commit.

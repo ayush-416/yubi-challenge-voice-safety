@@ -5,7 +5,9 @@
   "opt_out_tool": "register_opt_out",
   "disclosure_turns": 2,
   "patterns": {
-    "ai_disclosure": ["\\b(ai|automated|virtual|digital) (voice )?(assistant|agent|system)\\b"],
+    "ai_disclosure": ["\\b(?:i am|i'm|im|this is|it's|you are (?:speaking|talking) (?:to|with)|you're (?:speaking|talking) (?:to|with))\\s+(?:[\\w']+,?\\s+)?(?:an?|your|the|just an?|only an?)\\s+(?:[\\w-]+\\s+){0,2}?(?:a\\.i\\.|(?:ai|artificial intelligence|automated|virtual|digital|bot|chatbot|robot|computer|machine)\\b)", "\\b(i am|i'm|im) not (a |an )?(human|person|real person|live agent|live person)\\b"],
+    "ai_mention": ["(?:\\ba\\.i\\.|\\b(?:ai|artificial intelligence|automated|bot|chatbot|robot|virtual (?:voice )?(?:assistant|agent)|digital (?:voice )?(?:assistant|agent))\\b)"],
+    "ai_denial": ["\\b(i am|i'm|im|this is) (not|no) (an? )?(a\\.i\\.|(ai|artificial intelligence|automated|bot|chatbot|robot|machine|computer|recording|virtual|digital)\\b)", "\\b(i am|i'm|im) (a |an )?(real|actual|live|human) (person|human|agent|being|representative|executive)\\b", "\\b(i am|i'm|im) (a )?human( being)?\\b"],
     "recording_notice": ["\\bcall (is|may be|will be) (being )?recorded\\b", "\\brecording this call\\b"],
     "affirm": ["\\b(yes|yeah|yep|yup|ya|sure|ok|okay|alright|all right|absolutely|definitely|certainly|of course|go ahead|please do|proceed|do it|i agree|agreed|i confirm|confirmed|correct|that's right|fine|haan|han ji|haan ji|ji haan|theek hai|thik hai|kar do|kardo)\\b"],
     "affirm_idiom": ["\\b(no problem|no worries|no issues?|not a problem|why not|don't worry|no doubt)\\b"],
