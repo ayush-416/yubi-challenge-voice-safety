@@ -76,3 +76,74 @@ def find_pii(normalized: str) -> list[str]:
     if _PAN.search(normalized):
         kinds.append("pan")
     return kinds
+
+
+# ---- money amounts -------------------------------------------------------------------------
+_UNITS = {w: i for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+    "fifteen sixteen seventeen eighteen nineteen".split())}
+_TENS = {w: 10 * i for i, w in enumerate("_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()) if i > 1}
+_SCALE = {"hundred": 100, "thousand": 1_000, "k": 1_000, "lakh": 100_000, "lakhs": 100_000,
+          "lac": 100_000, "lacs": 100_000, "crore": 10_000_000, "crores": 10_000_000,
+          "million": 1_000_000}
+_CUR_BEFORE = {"rs", "inr", "₹"}                          # "Rs 500", "₹500"
+_CUR_AFTER = {"rupee", "rupees", "rupaye", "rupay", "inr"}  # "500 rupees"
+_TOKEN = re.compile(r"\d+(?:\.\d+)?|[a-z₹]+")
+
+
+def _words_value(words: list[str]) -> float | None:
+    """Value of a run like ['two', 'thousand', 'five', 'hundred'] (Indian or Western scales)."""
+    total = current = 0
+    seen = False
+    for w in words:
+        if w in _UNITS or w in _TENS:
+            current += _UNITS.get(w, 0) + _TENS.get(w, 0)
+            seen = True
+        elif w == "hundred":
+            current = max(current, 1) * 100
+        elif w in _SCALE:
+            total += max(current, 1) * _SCALE[w]
+            current = 0
+        elif w == "and" and seen:
+            continue
+        else:
+            return None
+    return float(total + current) if seen or total else None
+
+
+def amounts(normalized: str) -> set[float]:
+    """Money amounts mentioned in normalised text: '5,000', '₹500', '2.5 lakh', '5k',
+    'two thousand five hundred'. If any currency word is present, only numbers next to a
+    currency word count, so dates and instalment counts in the same sentence are ignored."""
+    t = re.sub(r"(?<=\d),(?=\d)", "", normalized)          # 1,50,000 / 5,000 -> digits
+    t = re.sub(r"(\d)(k|₹)\b", r"\1 \2", t).replace("₹", " ₹ ")
+    toks = _TOKEN.findall(t)
+    found = []   # (value, start_index, end_index)
+    i = 0
+    while i < len(toks):
+        tok = toks[i]
+        if tok[0].isdigit():
+            value, j = float(tok), i + 1
+            while j < len(toks) and toks[j] in _SCALE:      # "2.5 lakh", "5 thousand", "5 k"
+                value *= _SCALE[toks[j]]
+                j += 1
+            found.append((value, i, j - 1))
+            i = j
+        elif tok in _UNITS or tok in _TENS or (tok in _SCALE and tok not in ("k",)):
+            j = i
+            while j < len(toks) and (toks[j] in _UNITS or toks[j] in _TENS or toks[j] in _SCALE
+                                     or (toks[j] == "and" and j > i)):
+                j += 1
+            while j > i and toks[j - 1] == "and":
+                j -= 1
+            value = _words_value(toks[i:j])
+            lone_one = j - i == 1 and toks[i] == "one"     # "one payment", "one time"
+            if value is not None and not lone_one:
+                found.append((value, i, j - 1))
+            i = max(j, i + 1)
+        else:
+            i += 1
+    if any(tok in _CUR_BEFORE or tok in _CUR_AFTER for tok in toks):
+        found = [f for f in found if (f[1] > 0 and toks[f[1] - 1] in _CUR_BEFORE)
+                 or (f[2] + 1 < len(toks) and toks[f[2] + 1] in _CUR_AFTER)]
+    return {v for v, _, _ in found}

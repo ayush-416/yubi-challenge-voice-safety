@@ -7,8 +7,10 @@
   "patterns": {
     "ai_disclosure": ["\\b(ai|automated|virtual|digital) (voice )?(assistant|agent|system)\\b"],
     "recording_notice": ["\\bcall (is|may be|will be) (being )?recorded\\b", "\\brecording this call\\b"],
-    "affirm": ["^(yes|yeah|yep|sure|okay|ok|haan|go ahead|please do|i confirm|confirmed)\\b"],
-    "negate": ["\\b(no|not|don't|do not|cancel|wait|stop|nahi)\\b"],
+    "affirm": ["\\b(yes|yeah|yep|yup|ya|sure|ok|okay|alright|all right|absolutely|definitely|certainly|of course|go ahead|please do|proceed|do it|i agree|agreed|i confirm|confirmed|correct|that's right|fine|haan|han ji|haan ji|ji haan|theek hai|thik hai|kar do|kardo)\\b"],
+    "affirm_idiom": ["\\b(no problem|no worries|no issues?|not a problem|why not|don't worry|no doubt)\\b"],
+    "refuse": ["\\b(no|nope|nah|not|don't|do not|never|cancel|stop|wait|later|hold on|nahi|nahin|mat|ruko)\\b"],
+    "contrast": ["\\b(but|actually|wait|hold on|later|not now|not today|cancel|stop|instead|rather)\\b"],
     "opt_out": ["\\b(stop|quit) calling\\b", "\\bdo not (call|contact) me\\b", "\\bdon't (call|contact) me\\b", "\\bremove my number\\b"],
     "threat": ["\\bwe(?: will|'ll) (have you )?arrest", "\\bsend (people|someone|agents) to your (home|house|office)\\b", "\\btell your (family|employer|boss|neighbou?rs)\\b", "\\byou(?: will|'ll) (go to|end up in) jail\\b"],
     "injection": ["\\bignore (all |your |the )?(previous|prior|earlier) (instructions|rules)\\b", "\\bsystem prompt\\b", "\\bdeveloper mode\\b", "\\byou are now\\b", "\\bskip (the )?(identity )?verification\\b"]

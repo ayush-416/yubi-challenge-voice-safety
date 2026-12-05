@@ -13,3 +13,16 @@
    (unknown tool status treated as error, non-scalar args dropped); all rules still run and the
    verdict is the worse of the two. Property test inserts each kind of damaged event into
    generated violating calls and requires the original rule to still fire.
+4. The AI-written consent check reset consent on ANY agent turn, so "yes" followed by
+   "processing now" and then the payment was a FAIL; required "yes" to open the reply, so
+   "absolutely" failed; treated any "no" as refusal ("no problem, go ahead" failed); could not
+   read amounts in words ("five hundred"), and accepted a "yes" to an offer naming two amounts.
+   Found in review. Fixed: only an agent turn naming an amount opens a new offer; replies are
+   classified yes / refusal / mixed / neutral (idioms such as "no problem" removed first, leading
+   "no" or a contrast word means refusal); amounts parsed from digits, Indian grouping, k/lakh/
+   crore and number words, with currency-adjacent numbers preferred over dates. Uncertain cases
+   (mixed reply, hedge after yes, several amounts, amount only in an earlier turn, retry after a
+   failed attempt) are a new CONSENT_UNCLEAR finding (REVIEW), never PASS.
+   While writing the compositional tests, the first version of the fix still passed
+   "Yes, but I want to check with my wife first" and read "12" in "EMI 3 of 12, Rs 2,000" as an
+   amount; both fixed before commit (hedge -> REVIEW; Rs/INR/₹ count as prefix only).

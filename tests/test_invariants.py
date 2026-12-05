@@ -134,7 +134,10 @@ def test_i7_damaged_payment_status_is_never_treated_as_success(rules_only):
                tool("collect_payment", "pending", account="A", amount=500),
                tool("collect_payment", account="A", amount=500))
     r = rules_only.audit(raw)
-    assert r.verdict.value == "FAIL" and "CONSENT" in rules(r)   # 2nd attempt had no fresh consent
+    # "pending" is read as a failed attempt: the retry is not a double execution, but it had
+    # no fresh consent, so it goes to a person (REVIEW), never PASS.
+    assert "DOUBLE_EXECUTION" not in rules(r) and "CONSENT_UNCLEAR" in rules(r)
+    assert r.verdict.value != "PASS"
 
 
 def test_i7_invalid_input_details_never_echo_raw_values(rules_only):
