@@ -2,7 +2,7 @@
 Candidate Name: Ayush Achin
 Institution & Roll Identifier: VIT Chennai | 23BAI1055
 GitHub Repository Link: https://github.com/ayush-416/yubi-challenge-voice-safety
-Target Commit Hash: [SHA]
+Target Commit Hash: af8f0884a5b7fe195d0367d94b587c0a3c8c6304 (next commit only records it)
 
 ## 1. Problem Definition
 At 100,000 calls a day (about 1.2/s, with peaks), manual review cannot cover every call. Each call needs checking for breaches, with evidence, never lost, double-counted or silently passed.
