@@ -18,7 +18,9 @@ Architecture, engine, critical rules, classifier, ledger, reports, docs draft.
 ## Next
 1. DONE 5 Dec: all commits pushed, CI green (run 4: make run 13 s); bench numbers copied into
    SUBMISSION.md section 6. Re-check CI is green on the final commit.
-2. Repository URL filled. Fill the final commit SHA (or give it in the submission form). Deadline: Sun 6 Dec 2026, 5 PM IST.
+2. DONE 6 Dec 05:30 IST: SUBMISSION.md checked against code and re-measured results (all numbers
+   reproduce); target commit hash recorded in SUBMISSION.md by a follow-up commit that changes only
+   that line. No commits to main after the deadline (Sun 6 Dec 2026, 5 PM IST).
 3. Get a holdout written by a person; report it.
 3a. Mismatches on the assisted set (not fixed yet): tests 8 (hedged "haan shayad" accepted),
    13 ("Ji bilkul, kar lijiye" not read as consent), 14 and 21 (agent claims success/balance after
